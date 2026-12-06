@@ -1,7 +1,8 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 const cell = async (page: Page, i: number) => {
-  const cv = page.getByTestId("game-canvas"), box = (await cv.boundingBox())!;
+  const cv = page.getByTestId("game-canvas"); await cv.scrollIntoViewIfNeeded();
+  const box = (await cv.boundingBox())!;
   const gx = 300 + (i % 3) * 130 + 65, gy = 70 + Math.floor(i / 3) * 130 + 65; // tic-tac-toe board geometry (960x540)
   await page.mouse.click(box.x + (gx / 960) * box.width, box.y + (gy / 540) * box.height);
 };
@@ -102,6 +103,46 @@ test("online room: join by code, ready, play, server-scored result, rematch, lea
   await host.goto("/leaderboard");
   await expect(host.getByTestId("lb-table")).toContainText("Hosty");
   await host.goto("/profile"); await expect(host.getByText("Win", { exact: true }).first()).toBeVisible();
+});
+
+test("online party tournament scores placements and crowns a champion", async ({ browser }) => {
+  const host = await newPlayer(browser, "Hosty"), guest = await newPlayer(browser, "Guesty");
+  const code = await hostRoom(host);
+  await host.getByTestId("series-len-3").click();
+  await host.getByTestId("pick-tic-tac-toe").click();
+  await host.getByTestId("pick-tic-tac-toe").click();
+  await expect(host.getByTestId("series-save")).toBeDisabled();
+  await host.getByTestId("pick-tic-tac-toe").click();
+  await expect(host.getByTestId("series-save")).toBeEnabled();
+  await host.getByTestId("series-save").click();
+  await expect(host.getByTestId("series-lobby")).toBeVisible();
+
+  await guest.goto(`/room/${code}`);
+  await expect(guest.getByTestId("series-lobby")).toBeVisible();
+  await expect(guest.getByTestId("series-cancel")).toHaveCount(0);
+  await guest.getByTestId("ready").click();
+  await host.getByTestId("start").click();
+
+  const playRound = async (hostTotal: string, guestTotal: string) => {
+    await expect(host.getByTestId("end-match")).toBeVisible();
+    const playing = playTicTacToe([host, guest]);
+    await expect(host.getByTestId("series-winner")).toBeVisible({ timeout: 20_000 });
+    await playing;
+    await expect(host.getByTestId("series-standings")).toBeVisible();
+    await expect(host.getByTestId("series-total-Hosty")).toHaveText(hostTotal);
+    await expect(host.getByTestId("series-total-Guesty")).toHaveText(guestTotal);
+  };
+  await playRound("10", "7");
+  await host.getByTestId("series-next").click();
+  await expect(host.getByTestId("series-standings")).toHaveCount(0);
+  await playRound("20", "14");
+  await host.getByTestId("series-next").click();
+  await expect(host.getByTestId("series-standings")).toHaveCount(0);
+  await playRound("30", "21");
+  await expect(host.getByTestId("series-champion")).toContainText("Hosty is the champion!", { timeout: 10_000 });
+  await host.getByTestId("series-new").click();
+  await expect(host.getByTestId("series-lobby")).toHaveCount(0);
+  await expect(host.getByTestId("series-builder")).toBeVisible();
 });
 
 test("online room: kick, wrong code, reconnect keeps the seat", async ({ browser }) => {

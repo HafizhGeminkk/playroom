@@ -22,6 +22,8 @@ function Pad({ code }: { code: string }) {
   if (error) return <div className="p-6 text-center" role="alert"><h1 className="text-3xl">{t("room.roomHeading", { code })}</h1><p className="mt-2 font-bold" data-testid="room-error">{translateError(error)}</p><Link href="/join" className="btn mt-4">{t("room.enterAnother")}</Link></div>;
   if (!room || !def || !self) return <p className="p-8 text-center font-bold">{t("room.connecting", { code })}</p>;
   const m = def.meta, inMatch = room.matchIds.includes(self.id);
+  const points = room.series?.points ?? {}, total = points[self.id] ?? 0;
+  const rank = 1 + Object.values(points).filter((score) => score > total).length;
   const send = (i: Input) => { const j = JSON.stringify(i); if (j !== last.current) { last.current = j; getSocket().emit("game:input", i); } };
   return (
     <div className="flex min-h-dvh flex-col p-3" style={{ background: self.color + "33" }}>
@@ -47,6 +49,7 @@ function Pad({ code }: { code: string }) {
             <div className="text-5xl">{room.result.winners.includes(self.id) ? "🏆" : "👏"}</div>
             <h1 className="text-3xl">{!inMatch ? t("pad.matchOver") : room.result.winners.includes(self.id) ? t("pad.youWon") : t("pad.goodGame")}</h1>
             {inMatch && <p className="display text-xl">{t("pad.score", { score: room.result.scores[self.id] ?? 0 })}</p>}
+            {room.series && <p className="mt-2 rounded-lg border-2 border-ink bg-sun px-2 py-1 text-sm font-bold" data-testid="pad-series-score">{t("series.padScore", { gained: room.series.gained[self.id] ?? 0, total, rank })}</p>}
             <p className="mt-1 text-sm font-semibold text-ink/70">{t("pad.screenPicks")}</p>
           </div>
         )}

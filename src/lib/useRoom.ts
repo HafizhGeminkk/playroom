@@ -4,7 +4,9 @@ import { call, getSocket, hello } from "./socket";
 import type { Result } from "@/sdk/types";
 
 export interface RoomPlayer { id: string; name: string; avatar: string; color: string; ready: boolean; connected: boolean; screen: boolean }
-export interface RoomState { code: string; hostId: string; isPublic: boolean; screen: boolean; gameId: string; phase: "lobby" | "playing" | "results"; rotation: boolean; players: RoomPlayer[]; matchIds: string[]; result: Result | null }
+export interface SeriesRosterEntry { name: string; avatar: string; color: string }
+export interface RoomSeries { games: string[]; i: number; points: Record<string, number>; gained: Record<string, number>; ranks: Record<string, number>; scored: number; roster: Record<string, SeriesRosterEntry> }
+export interface RoomState { code: string; hostId: string; isPublic: boolean; screen: boolean; gameId: string; phase: "lobby" | "playing" | "results"; rotation: boolean; players: RoomPlayer[]; matchIds: string[]; result: Result | null; series: RoomSeries | null }
 export interface ChatMsg { id: string; name: string; text: string; ts: number }
 
 /** Joins a room (and re-joins after reconnects), and exposes its live state. */

@@ -36,4 +36,12 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: 0.01em;
 .float-up { animation: floatUp 1.8s ease-out both; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 main { animation: fadeIn 0.25s ease-out; }
+@keyframes series-winner-pop { 0% { transform: scale(0.35) translateY(18px); opacity: 0; } 65% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes series-confetti-fall { 0% { transform: translateY(-12vh) rotate(0); opacity: 1; } 100% { transform: translateY(70vh) rotate(520deg); opacity: 0; } }
+.series-winner-player { animation: series-winner-pop 0.65s cubic-bezier(.2, .8, .2, 1) both; }
+.series-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.series-confetti-piece { position: absolute; top: -0.75rem; width: 0.55rem; height: 0.8rem; border: 1px solid var(--color-ink); animation: series-confetti-fall 2.4s linear infinite; }
+.series-score-bar { border-right: 2px solid var(--color-ink); transition: width 900ms cubic-bezier(.2, .8, .2, 1); }
+.series-gain { animation: series-winner-pop 0.5s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .series-confetti { display: none; } }
 @media (prefers-reduced-motion: reduce) { *, main { animation: none !important; transition: none !important; } }

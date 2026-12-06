@@ -4,15 +4,25 @@ import { z } from "zod";
 import { GAMES, getGame } from "@/games";
 import { Match } from "@/sdk/match";
 import { SEAT_COLORS } from "@/sdk/colors";
+import { placePoints, placements, SERIES_LENGTHS } from "@/sdk/series";
 import type { PlayerInfo, Result } from "@/sdk/types";
 import { cleanChat, cleanName } from "./chat";
 import type { Store } from "./store";
 
 interface RP { id: string; name: string; avatar: string; color: string; ready: boolean; connected: boolean; socketId: string | null; gone?: NodeJS.Timeout }
+interface Series {
+  games: string[];
+  i: number;
+  points: Record<string, number>;
+  gained: Record<string, number>;
+  ranks: Record<string, number>;
+  scored: number;
+  roster: Record<string, { name: string; avatar: string; color: string }>;
+}
 interface Room {
   code: string; hostId: string; isPublic: boolean; screen: boolean; gameId: string;
   players: RP[]; phase: "lobby" | "playing" | "results"; match: Match | null; matchIds: string[];
-  result: Result | null; loop: NodeJS.Timeout | null; last: Record<string, string>; rotation: boolean; emptySince: number;
+  result: Result | null; series: Series | null; loop: NodeJS.Timeout | null; last: Record<string, string>; rotation: boolean; emptySince: number;
 }
 const Hello = z.object({ token: z.string().min(8).max(64), name: z.string().max(40), avatar: z.string().max(8) });
 const Create = z.object({ gameId: z.string().max(40).optional(), isPublic: z.boolean().optional(), screen: z.boolean().optional() });
@@ -28,7 +38,7 @@ export function attachRooms(io: Server, store: Store) {
   const pub = (r: Room) => ({
     code: r.code, hostId: r.hostId, isPublic: r.isPublic, screen: r.screen, gameId: r.gameId, phase: r.phase, rotation: r.rotation,
     players: r.players.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, color: p.color, ready: p.ready, connected: p.connected, screen: r.screen && p.id === r.hostId })),
-    matchIds: r.matchIds, result: r.result,
+    matchIds: r.matchIds, result: r.result, series: r.series,
   });
   const sync = (r: Room) => io.to(r.code).emit("room:state", pub(r));
   const recolor = (r: Room) => seats(r).forEach((p, i) => (p.color = SEAT_COLORS[i % SEAT_COLORS.length]));
@@ -61,6 +71,18 @@ export function attachRooms(io: Server, store: Store) {
     sendViews(r, true);
     r.result = m.over; r.phase = "results";
     const infos = m.players;
+    if (r.series && r.series.scored < r.series.i) {
+      const series = r.series, ranks = placements(m.over, infos.map((p) => p.id)), gained: Record<string, number> = {};
+      for (const p of infos) {
+        const points = placePoints(ranks[p.id] ?? infos.length);
+        series.points[p.id] = (series.points[p.id] ?? 0) + points;
+        gained[p.id] = points;
+        series.roster[p.id] = { name: p.name, avatar: p.avatar, color: p.color };
+      }
+      series.gained = gained;
+      series.ranks = ranks;
+      series.scored = series.i;
+    }
     // Server-side score validation: results come only from the authoritative simulation, never from clients.
     store.recordMatch({ ts: Date.now(), gameId: r.gameId, players: infos.map((p) => ({ id: p.id, name: p.name, score: m.over!.scores[p.id] ?? 0, won: m.over!.winners.includes(p.id) && infos.length > 1 })) }, Object.fromEntries(infos.map((p) => [p.id, p.avatar])));
     if (r.loop) clearInterval(r.loop); r.loop = null;
@@ -130,7 +152,7 @@ export function attachRooms(io: Server, store: Store) {
       let code = ""; do { code = Array.from({ length: 4 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join(""); } while (rooms.has(code));
       const want = o.screen ? "phone" : "online";
       const gameId = o.gameId && getGame(o.gameId)?.meta.modes.includes(want) ? o.gameId : GAMES.find((g) => g.meta.modes.includes(want))!.meta.id;
-      const r: Room = { code, hostId: me!.id, isPublic: !!o.isPublic && !o.screen, screen: !!o.screen, gameId, players: [], phase: "lobby", match: null, matchIds: [], result: null, loop: null, last: {}, rotation: false, emptySince: 0 };
+      const r: Room = { code, hostId: me!.id, isPublic: !!o.isPublic && !o.screen, screen: !!o.screen, gameId, players: [], phase: "lobby", match: null, matchIds: [], result: null, series: null, loop: null, last: {}, rotation: false, emptySince: 0 };
       rooms.set(code, r); return r;
     }
 
@@ -149,9 +171,33 @@ export function attachRooms(io: Server, store: Store) {
     on("room:leave", null, (_d, reply) => { leave(); reply({ ok: true }); });
     on("room:set", z.object({ gameId: z.string().max(40).optional(), rotation: z.boolean().optional(), isPublic: z.boolean().optional() }), (d, reply) => {
       if (!room || !isHost() || room.phase === "playing") return reply({ ok: false, error: "Only the host can change this." });
+      if (room.series && d.gameId !== undefined) return reply({ ok: false, error: "Cancel the tournament to pick a single game." });
       if (d.gameId) { const g = getGame(d.gameId); if (!g || !g.meta.modes.includes(mode(room))) return reply({ ok: false, error: "That game is not available in this kind of room." }); room.gameId = d.gameId; }
       if (d.rotation !== undefined) room.rotation = d.rotation;
       if (d.isPublic !== undefined && !room.screen) room.isPublic = d.isPublic;
+      reply({ ok: true }); sync(room);
+    });
+    on("room:series", z.object({ games: z.array(z.string().max(40)).max(9) }), (d, reply) => {
+      if (!room || !isHost() || room.phase !== "lobby") return reply({ ok: false, error: "Only the host can change this." });
+      if (d.games.length === 0) {
+        room.series = null;
+        reply({ ok: true }); sync(room);
+        return;
+      }
+      if (!(SERIES_LENGTHS as readonly number[]).includes(d.games.length)) return reply({ ok: false, error: "Pick 3, 5, 7 or 9 games." });
+      const games = d.games.map((id) => getGame(id));
+      if (games.some((game) => !game || !game.meta.modes.includes(mode(room!)))) return reply({ ok: false, error: "That game is not available in this kind of room." });
+      const roster = Object.fromEntries(seats(room).map((p) => [p.id, { name: p.name, avatar: p.avatar, color: p.color }]));
+      room.series = {
+        games: d.games.slice(),
+        i: 0,
+        points: Object.fromEntries(seats(room).map((p) => [p.id, 0])),
+        gained: {},
+        ranks: {},
+        scored: -1,
+        roster,
+      };
+      room.gameId = d.games[0];
       reply({ ok: true }); sync(room);
     });
     on("room:ready", z.object({ ready: z.boolean() }), (d, reply) => { const p = self(); if (p && room) { p.ready = d.ready; sync(room); } reply({ ok: true }); });
@@ -169,7 +215,23 @@ export function attachRooms(io: Server, store: Store) {
     /** Rematch (same game) or next game in the rotation. Host only; guests are auto-ready for it. */
     on("room:again", z.object({ next: z.boolean().optional() }), (d, reply) => {
       if (!room || !isHost() || room.phase !== "results") return reply({ ok: false, error: "Only the host can do this." });
-      if (d.next) {
+      if (room.series) {
+        const series = room.series;
+        if (series.i >= series.games.length - 1) return reply({ ok: false, error: "The tournament is over." });
+        series.i++;
+        const count = seats(room).filter((p) => p.connected).length;
+        const fits = (id: string) => {
+          const game = getGame(id);
+          return !!game && game.meta.modes.includes(mode(room!)) && count >= game.meta.minPlayers && count <= game.meta.maxPlayers;
+        };
+        if (!fits(series.games[series.i])) {
+          const available = GAMES.filter((g) => g.meta.modes.includes(mode(room!)) && count >= g.meta.minPlayers && count <= g.meta.maxPlayers);
+          const fresh = available.filter((g) => !series.games.includes(g.meta.id));
+          const pool = fresh.length ? fresh : available;
+          if (pool.length) series.games[series.i] = pool[Math.floor(Math.random() * pool.length)].meta.id;
+        }
+        room.gameId = series.games[series.i];
+      } else if (d.next) {
         const n = seats(room).filter((p) => p.connected).length, r = room;
         const pool = GAMES.filter((g) => g.meta.modes.includes(mode(r)) && n >= g.meta.minPlayers && n <= g.meta.maxPlayers && g.meta.id !== r.gameId);
         if (pool.length) room.gameId = pool[Math.floor(Math.random() * pool.length)].meta.id;
@@ -178,7 +240,17 @@ export function attachRooms(io: Server, store: Store) {
       const err = start(room); if (err) { room.phase = "lobby"; sync(room); }
       reply(err ? { ok: false, error: err } : { ok: true });
     });
-    on("room:lobby", null, (_d, reply) => { if (room && isHost()) { stop(room); room.phase = "lobby"; room.result = null; room.players.forEach((p) => (p.ready = false)); recolor(room); sync(room); } reply({ ok: true }); });
+    on("room:lobby", null, (_d, reply) => {
+      if (room && isHost()) {
+        stop(room); room.phase = "lobby"; room.result = null;
+        if (room.series && room.series.scored === room.series.games.length - 1) room.series = null;
+        else if (room.series && room.series.scored === room.series.i && room.series.i < room.series.games.length - 1) {
+          room.series.i++; room.gameId = room.series.games[room.series.i];
+        }
+        room.players.forEach((p) => (p.ready = false)); recolor(room); sync(room);
+      }
+      reply({ ok: true });
+    });
     on("room:chat", z.object({ text: z.string().max(300) }), (d, reply) => {
       const now = Date.now(); if (!room || now - chatAt < 700) return reply({ ok: false, error: "Slow down." }); chatAt = now;
       const text = cleanChat(d.text); if (text) io.to(room.code).emit("room:chat", { id: me!.id, name: me!.name, text, ts: now }); reply({ ok: true });

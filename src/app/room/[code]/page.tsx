@@ -6,6 +6,8 @@ import QRCode from "qrcode";
 import { GAMES, getGame } from "@/games";
 import GameCanvas from "@/components/GameCanvas";
 import Results from "@/components/Results";
+import SeriesResults from "@/components/SeriesResults";
+import SeriesSetup from "@/components/SeriesSetup";
 import TouchPad from "@/components/TouchPad";
 import Thumb from "@/components/Thumb";
 import { players as pc } from "@/components/GameCard";
@@ -14,6 +16,7 @@ import { markPlayed } from "@/lib/profile";
 import { call, getSocket } from "@/lib/socket";
 import { useRoom } from "@/lib/useRoom";
 import type { Input } from "@/sdk/types";
+import type { PlayerInfo } from "@/sdk/types";
 import { gameText } from "@/games/i18n-id";
 import { useT } from "@/lib/i18n";
 
@@ -24,11 +27,17 @@ export default function RoomPage() {
   const code = useParams<{ code: string }>().code.toUpperCase();
   const { room, me, error, online, chat, reacts, view } = useRoom(code);
   const [qr, setQr] = useState(""), [link, setLink] = useState(""), [msg, setMsg] = useState(""), [note, setNote] = useState(""), [copied, setCopied] = useState(false), [text, setText] = useState(""), [touch, setTouch] = useState(false);
+  const [draftLength, setDraftLength] = useState<number | null>(null), [seriesDraft, setSeriesDraft] = useState<string[]>([]);
   const pad = useRef<Input>({ x: 0, y: 0, a: false, b: false });
   const def = room ? getGame(room.gameId) : undefined;
   const isHost = !!room && room.hostId === me, screen = !!room?.screen;
   const seats = useMemo(() => room?.players.filter((p) => !p.screen) || [], [room]);
   const matchPlayers = useMemo(() => (room ? room.matchIds.map((id) => room.players.find((p) => p.id === id)).filter(Boolean).map((p) => ({ id: p!.id, name: p!.name, color: p!.color, avatar: p!.avatar })) : []), [room]);
+  const seriesPlayers = useMemo(() => {
+    const merged = new Map<string, PlayerInfo>(Object.entries(room?.series?.roster ?? {}).map(([id, p]) => [id, { id, ...p }]));
+    for (const p of room?.players ?? []) if (!p.screen) merged.set(p.id, { id: p.id, name: p.name, avatar: p.avatar, color: p.color });
+    return [...merged.values()];
+  }, [room?.players, room?.series]);
   const playing = room?.phase === "playing", inMatch = !!me && !!room?.matchIds.includes(me);
 
   useEffect(() => { setTouch("ontouchstart" in window || navigator.maxTouchPoints > 0); }, []);
@@ -47,7 +56,10 @@ export default function RoomPage() {
     return () => { cancelAnimationFrame(raf); keys.dispose(); s.emit("game:input", { x: 0, y: 0, a: false, b: false }); };
   }, [playing, inMatch, def]);
 
-  const act = async (ev: string, data?: unknown) => { const r = await call(ev, data); setNote(r.ok ? "" : translateError(r.error || t("room.noteFailed"))); };
+  const act = async (ev: string, data?: unknown) => { const r = await call(ev, data); setNote(r.ok ? "" : translateError(r.error || t("room.noteFailed"))); return r.ok; };
+  const saveSeries = async (games: string[]) => {
+    if (await act("room:series", { games })) { setDraftLength(null); setSeriesDraft([]); }
+  };
   if (error) return <div className="card mx-auto max-w-md p-6 text-center" role="alert"><h1 className="text-3xl">{t("room.roomHeading", { code })}</h1><p className="mt-2 font-bold" data-testid="room-error">{translateError(error)}</p><div className="mt-4 flex justify-center gap-2"><Link className="btn" href="/join">{t("room.enterAnother")}</Link><Link className="btn btn-primary" href="/">{t("nav.home")}</Link></div></div>;
   if (!room || !def) return <div className="card mx-auto max-w-md p-8 text-center"><div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-ink border-t-transparent" /><p className="mt-3 font-bold">{t("room.joining", { code })}</p></div>;
   const m = def.meta, self = room.players.find((p) => p.id === me);
@@ -84,9 +96,11 @@ export default function RoomPage() {
         {reactions}
         {room.phase === "results" && room.result && (
           <div className="absolute inset-0 grid place-items-center overflow-auto bg-ink/60 p-3">
-            <Results result={room.result} players={matchPlayers} me={me}>
-              {isHost ? <><button className="btn btn-primary" data-testid="rematch" onClick={() => act("room:again", {})}>{t("play.rematch")}</button><button className="btn btn-sun" data-testid="next-game" onClick={() => act("room:again", { next: true })}>{t("room.nextGame")}</button><button className="btn" onClick={() => act("room:lobby")}>{t("room.lobby")}</button></> : <p className="font-bold">{t("room.waitingHost")}</p>}
-            </Results>
+            {room.series
+              ? <SeriesResults series={room.series} players={seriesPlayers} me={me} isHost={isHost} onNext={() => void act("room:again", {})} onLobby={() => void act("room:lobby")} lastGame={room.series.i === room.series.games.length - 1} />
+              : <Results result={room.result} players={matchPlayers} me={me}>
+                {isHost ? <><button className="btn btn-primary" data-testid="rematch" onClick={() => act("room:again", {})}>{t("play.rematch")}</button><button className="btn btn-sun" data-testid="next-game" onClick={() => act("room:again", { next: true })}>{t("room.nextGame")}</button><button className="btn" onClick={() => act("room:lobby")}>{t("room.lobby")}</button></> : <p className="font-bold">{t("room.waitingHost")}</p>}
+              </Results>}
           </div>
         )}
       </div>
@@ -129,7 +143,7 @@ export default function RoomPage() {
           {note && <p role="alert" className="mt-2 font-bold text-coral" data-testid="room-note">{note}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
             {!isHost && self && <button className={`btn flex-1 ${self.ready ? "" : "btn-mint"}`} data-testid="ready" onClick={() => act("room:ready", { ready: !self.ready })}>{self.ready ? t("room.notReady") : t("room.imReady")}</button>}
-            {isHost && <button className="btn btn-primary flex-1" data-testid="start" disabled={!!startIssue} onClick={() => act("room:start")}>{startIssue || t("room.start", { name: m.name })}</button>}
+            {isHost && <button className="btn btn-primary flex-1" data-testid="start" disabled={!!startIssue} onClick={() => act("room:start")}>{startIssue || (room.series ? t("series.start", { k: room.series.i + 1, n: room.series.games.length, name: m.name }) : t("room.start", { name: m.name }))}</button>}
           </div>
           {isHost && !screen && <label className="mt-3 flex items-center gap-2 text-sm font-bold"><input type="checkbox" className="h-4 w-4" checked={room.isPublic} onChange={(e) => act("room:set", { isPublic: e.target.checked })} /> {t("room.public")}</label>}
         </div>
@@ -141,10 +155,26 @@ export default function RoomPage() {
           <div><p className="text-xs font-bold text-ink/60">{t("room.nowUp")}</p><h2 className="text-2xl leading-tight" data-testid="selected-game">{m.name}</h2><p className="text-sm text-ink/70">{gameInfo.description}</p><p className="mt-1 text-xs font-bold">👥 {pc(m)} · ⏱ {m.minutes} {t("game.minutesUnit")}</p></div>
         </div>
         <ol className="mt-3 list-decimal space-y-0.5 pl-5 text-sm font-semibold text-ink/80">{gameInfo.howTo.map((h) => <li key={h}>{h}</li>)}</ol>
+        <SeriesSetup
+          series={room.series}
+          players={seats}
+          isHost={isHost}
+          mode={mode}
+          seatCount={n}
+          draftLength={draftLength}
+          draft={seriesDraft}
+          onLength={setDraftLength}
+          onDraft={setSeriesDraft}
+          onSave={saveSeries}
+          onCancel={() => act("room:series", { games: [] })}
+        />
         <h3 className="mt-4 text-lg">{isHost ? t("room.pickGame") : t("room.hostPicks")}</h3>
         <div className="mt-2 grid max-h-80 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
           {GAMES.filter((g) => g.meta.modes.includes(mode)).map((g) => { const fits = n >= g.meta.minPlayers && n <= g.meta.maxPlayers; return (
-            <button key={g.meta.id} disabled={!isHost} data-testid={`pick-${g.meta.id}`} onClick={() => act("room:set", { gameId: g.meta.id })} className={`rounded-xl border-[3px] px-2 py-1.5 text-left ${g.meta.id === m.id ? "border-ink bg-sun" : "border-ink/30 bg-white"} ${isHost ? "hover:border-ink" : "cursor-default"}`}>
+            <button key={g.meta.id} disabled={!isHost || !!room.series} data-testid={`pick-${g.meta.id}`} onClick={() => {
+              if (draftLength !== null) { if (seriesDraft.length < draftLength) setSeriesDraft((draft) => draft.length < draftLength ? [...draft, g.meta.id] : draft); return; }
+              if (!room.series) void act("room:set", { gameId: g.meta.id });
+            }} className={`rounded-xl border-[3px] px-2 py-1.5 text-left ${g.meta.id === m.id ? "border-ink bg-sun" : "border-ink/30 bg-white"} ${isHost && !room.series ? "hover:border-ink" : "cursor-default"}`}>
               <span className="display block truncate leading-tight">{g.meta.name}</span><span className={`text-xs ${fits ? "text-ink/60" : "font-bold text-coral"}`}>👥 {pc(g.meta)}</span>
             </button> ); })}
         </div>
