@@ -2,11 +2,13 @@
 import { useEffect, useRef } from "react";
 import type { GameDef, PlayerInfo } from "@/sdk/types";
 import { play } from "@/lib/sound";
+import { useT } from "@/lib/i18n";
 
 interface Props { def: GameDef; getView: () => any; players: PlayerInfo[]; getMe: () => string | null; onAction?: (a: any, me: string | null) => void }
 
 /** Draws a game view every animation frame, forwards pointer input as game actions and plays queued sound effects. */
 export default function GameCanvas({ def, getView, players, getMe, onAction }: Props) {
+  const { t } = useT();
   const ref = useRef<HTMLCanvasElement>(null);
   const live = useRef({ getView, getMe, onAction, players }); live.current = { getView, getMe, onAction, players };
   useEffect(() => {
@@ -36,5 +38,5 @@ export default function GameCanvas({ def, getView, players, getMe, onAction }: P
     cv.addEventListener("pointerdown", d); cv.addEventListener("pointermove", m); cv.addEventListener("pointerup", u); cv.addEventListener("pointercancel", u);
     return () => { cancelAnimationFrame(raf); cv.removeEventListener("pointerdown", d); cv.removeEventListener("pointermove", m); cv.removeEventListener("pointerup", u); cv.removeEventListener("pointercancel", u); };
   }, [def]);
-  return <canvas ref={ref} data-testid="game-canvas" aria-label={`${def.meta.name} game screen`} className="block w-full touch-none select-none" style={{ aspectRatio: `${def.W} / ${def.H}` }} />;
+  return <canvas ref={ref} data-testid="game-canvas" aria-label={t("game.screen", { name: def.meta.name })} className="block w-full touch-none select-none" style={{ aspectRatio: `${def.W} / ${def.H}` }} />;
 }

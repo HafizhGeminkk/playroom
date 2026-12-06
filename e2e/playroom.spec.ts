@@ -38,6 +38,20 @@ test("home, search and filters @mobile", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("language toggle translates the home and game page and persists after reload", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await page.getByTestId("lang-toggle").click();
+  await expect(page.getByRole("link", { name: "Beranda" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Satu platform");
+  await page.goto("/games/knockout-arena");
+  await expect(page.getByText("Cara bermain")).toBeVisible();
+  await expect(page.getByText("Meluncurlah ke sana kemari — esnya licin dan punya momentum.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Beranda" })).toBeVisible();
+  await expect(page.getByText("Meluncurlah ke sana kemari — esnya licin dan punya momentum.")).toBeVisible();
+});
+
 test("every game page renders and offers only supported modes", async ({ page, request }) => {
   const errors: string[] = []; page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   await page.goto("/games");
