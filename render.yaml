@@ -1,0 +1,7 @@
+# One-click deploy on Render (any host that runs a long-lived Node process with WebSockets works).
+services:
+  - type: web
+    name: playroom
+    runtime: docker
+    healthCheckPath: /api/health
+    disk: { name: data, mountPath: /data, sizeGB: 1 }

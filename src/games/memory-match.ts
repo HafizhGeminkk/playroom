@@ -1,5 +1,5 @@
 import { GameDef, byScore, fx, shuffle } from "@/sdk/types";
-import { bg, rrect, text, INK } from "@/sdk/draw";
+import { bg, rrect, text } from "@/sdk/draw";
 import { cellAt, sidebar } from "@/sdk/kit";
 
 const W = 960, H = 540, COLS = 6, ROWS = 4, C = 104, OX = 290, OY = 60;

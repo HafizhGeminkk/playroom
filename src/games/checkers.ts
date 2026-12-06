@@ -20,7 +20,7 @@ function movesFrom(b: number[], i: number): Move[] {
 }
 /** Legal moves for a player: captures are mandatory. */
 export function legal(s: Pick<S, "b" | "turn" | "chain">): Move[] {
-  let all: Move[] = [];
+  const all: Move[] = [];
   s.b.forEach((v, i) => { if (owner(v) === s.turn && (s.chain === null || s.chain === i)) all.push(...movesFrom(s.b, i)); });
   const caps = all.filter((m) => m.cap !== undefined);
   if (s.chain !== null) return caps;

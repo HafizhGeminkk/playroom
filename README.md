@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PLAYROOM
 
-## Getting Started
+One platform. Many games. Endless moments. A browser party-game platform: 30 playable mini-games, played on one device, in online rooms, or on a big screen with phones as controllers. No downloads, no accounts.
 
-First, run the development server:
+## Run
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev          # http://localhost:3000 (Next.js + Socket.IO in one Node process)
+npm run build && npm start   # production
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Environment: `PORT` (default 3000), `PLAYROOM_DB` (path of the JSON database, default `data/db.json`; `memory` keeps nothing).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Test
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run typecheck
+npm test             # Vitest: every game fuzzed to a full result at min and max players, hidden-information checks
+npm run test:e2e     # Playwright: builds, starts the server, drives real browsers (run `npx playwright install chromium` once)
+```
 
-## Learn More
+## How it fits together
 
-To learn more about Next.js, take a look at the following resources:
+| Part | Where | Notes |
+|---|---|---|
+| Game SDK | `src/sdk` | `GameDef` (metadata, `init`, `tick`, `action`, `view`, `result`, `render`, `pointer`), `Match` lifecycle, canvas helpers |
+| Games | `src/games/*.ts` | One file per game, registered in `src/games/index.ts` |
+| Local runtime | `src/app/play/[id]` | Runs `Match` in the browser; keyboard schemes and on-screen pads |
+| Room server | `src/server/rooms.ts` | Rooms, codes, ready, kick, reconnect, rematch, Quick Play, chat; runs `Match` at 60 Hz and sends each player their own view |
+| Online client | `src/app/room/[code]` | Lobby, QR, invite link, game stage, results |
+| Phone controller | `src/app/pad/[code]` | Phone joins the screen's room and sends stick/button input only |
+| Storage | `src/server/store.ts` | `Store` interface, JSON `FileStore`; Postgres mapping in `docs/supabase-schema.sql` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Game state is plain JSON and the simulation is the same code on client and server. Online, clients send only inputs and actions; the server validates them (Zod plus per-game checks), simulates, and records results, so scores cannot be submitted by a client.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deploy
 
-## Deploy on Vercel
+The app needs a long-lived Node process with WebSockets, so serverless hosts (Netlify, Vercel functions) cannot run it. Use the `Dockerfile` on Render (`render.yaml`), Fly.io, Railway or any VPS. Mount a volume at `/data` to keep profiles and leaderboards. Run a single instance: rooms live in process memory.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Docs
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [Game catalog and status](docs/GAMES.md)
+- [Adding a game](docs/ADDING_A_GAME.md)
+- [Design research notes](docs/RESEARCH.md)
+- [Assets and licences](docs/LICENSES.md)
+- [Limitations and roadmap](docs/LIMITATIONS_AND_ROADMAP.md)

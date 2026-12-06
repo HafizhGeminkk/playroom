@@ -52,3 +52,10 @@ export function banner(g: G, s: string, w: number, h: number, sub?: string) {
 }
 export const pcolor = (players: PlayerInfo[], id: string) => players.find((p) => p.id === id)?.color || "#888";
 export const pname = (players: PlayerInfo[], id: string) => players.find((p) => p.id === id)?.name || "?";
+/** Word-wrapped text; returns the y of the line after the last one. */
+export function wrap(g: G, s: string, x: number, y: number, maxW: number, size = 24, color = INK, align: CanvasTextAlign = "center") {
+  g.font = `${size}px ${FONT}`; let line = "";
+  for (const w of s.split(" ")) { const t = line ? line + " " + w : w; if (line && g.measureText(t).width > maxW) { text(g, line, x, y, size, color, align); y += size * 1.25; line = w; } else line = t; }
+  if (line) { text(g, line, x, y, size, color, align); y += size * 1.25; }
+  return y;
+}

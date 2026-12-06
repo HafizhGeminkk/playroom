@@ -43,3 +43,18 @@ describe.each(GAMES.map((g) => [g.meta.id, g] as const))("%s", (_id, def) => {
     for (const p of m.players) for (const a of [{}, { i: -1 }, { i: 1e9 }, { c: "a", r: {} }, { k: "h", i: 2.5 }, { text: 5 }, { type: "nope" }, { i: null }]) expect(() => m.act(p.id, a)).not.toThrow();
   });
 });
+
+describe("hidden information never reaches other players", () => {
+  const leak = (def: any, n: number, secret: (s: any) => string[], viewer: (s: any) => (string | null)[]) => {
+    const { m } = fuzz(def, n, 11, undefined, 3);
+    for (const pid of viewer(m.state)) { const json = JSON.stringify(m.view(pid)); for (const x of secret(m.state)) expect(json.includes(x), `${def.meta.id} leaked to ${pid}`).toBe(false); }
+  };
+  const get = (id: string) => GAMES.find((g) => g.meta.id === id)!;
+  it("draw-and-guess hides the word from guessers and spectators", () => leak(get("draw-and-guess"), 3, (s) => [`"${s.word}"`], (s) => [null, ...s.ids.filter((x: string) => x !== s.ids[s.turn])]));
+  it("word-scramble hides the answer", () => leak(get("word-scramble"), 2, (s) => [`"${s.words[s.i]}"`], (s) => [null, ...s.ids]));
+  it("sea-battle hides the enemy fleet", () => {
+    const { m } = fuzz(get("sea-battle"), 2, 11, undefined, 0.1);
+    expect(m.view("p0").ships[1]).toBeNull(); expect(m.view("p1").ships[0]).toBeNull(); expect(m.view(null).ships).toEqual([null, null]); expect(m.view("p0").ships[0]).toEqual(m.state.ships[0]);
+  });
+  it("quiz-show hides the answer index while asking", () => { const { m } = fuzz(get("quiz-show"), 2, 11, undefined, 0.1); if (m.state.phase === "ask") expect(m.view("p0").ans).toBe(-1); });
+});

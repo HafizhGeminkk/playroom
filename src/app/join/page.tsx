@@ -15,7 +15,7 @@ export default function Join() {
   return (
     <form onSubmit={submit} className="card mx-auto max-w-sm p-5 text-center">
       <h1 className="text-3xl">Join a party</h1>
-      <p className="text-sm font-semibold text-ink/70">Type the 4-letter code from your friend's screen.</p>
+      <p className="text-sm font-semibold text-ink/70">Type the 4-letter code from your friend&apos;s screen.</p>
       <input className="field display mt-4 text-center !text-4xl uppercase tracking-[0.3em]" aria-label="Room code" autoFocus autoComplete="off" autoCapitalize="characters" maxLength={4} value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, ""))} data-testid="code-input" />
       {err && <p role="alert" className="mt-2 font-bold text-coral" data-testid="join-error">{err}</p>}
       <button className="btn btn-primary mt-4 w-full" disabled={code.length !== 4 || busy} data-testid="join-submit">{busy ? "Checking…" : "Join"}</button>

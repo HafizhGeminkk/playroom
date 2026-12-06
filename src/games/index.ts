@@ -22,12 +22,21 @@ import checkers from "./checkers";
 import memoryMatch from "./memory-match";
 import dotsAndBoxes from "./dots-and-boxes";
 
+import tankDuel from "./tank-duel";
+import snakeClash from "./snake-clash";
+import coinScramble from "./coin-scramble";
+import quizShow from "./quiz-show";
+import drawAndGuess from "./draw-and-guess";
+import wordScramble from "./word-scramble";
+import rockPaperShowdown from "./rock-paper-showdown";
+import seaBattle from "./sea-battle";
+import mancala from "./mancala";
 export const GAMES: GameDef[] = [
-  dodgeArena, bombRush, spaceBlaster, platformBattle, lightTrails, jumpRush, blobFeast,
+  dodgeArena, bombRush, spaceBlaster, platformBattle, lightTrails, jumpRush, blobFeast, tankDuel, snakeClash, coinScramble,
   miniRacers, pocketFootball, paddleDuel,
-  paintParty, quickDraw,
+  paintParty, quickDraw, quizShow, drawAndGuess, wordScramble, rockPaperShowdown,
   knockoutArena, stackMaster, gravityFlip,
-  ticTacToe, fourInARow, reversi, checkers, memoryMatch, dotsAndBoxes,
+  ticTacToe, fourInARow, reversi, checkers, memoryMatch, dotsAndBoxes, mancala, seaBattle,
 ];
 export const GAME_MAP: Record<string, GameDef> = Object.fromEntries(GAMES.map((g) => [g.meta.id, g]));
 export const getGame = (id: string): GameDef | undefined => GAME_MAP[id];

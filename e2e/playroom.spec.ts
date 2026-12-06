@@ -141,3 +141,19 @@ test("phone controllers: screen shows QR, phones join as pads and drive the game
   await expect(screen.getByTestId("results")).toBeVisible({ timeout: 80_000 });
   await expect(phones[1].getByTestId("pad-result")).toBeVisible();
 });
+
+test("text and drawing games work online (word scramble solo, draw & guess for two)", async ({ browser }) => {
+  const host = await newPlayer(browser, "Hosty"), guest = await newPlayer(browser, "Guesty");
+  await hostRoom(host, "word-scramble");
+  await host.getByTestId("start").click();
+  await host.getByTestId("answer-input").fill("definitely-wrong"); await host.getByTestId("answer-input").press("Enter");
+  await expect(host.getByTestId("answer-input")).toHaveValue("");
+  const code = await hostRoom(host, "draw-and-guess");
+  await guest.goto(`/room/${code}`); await guest.getByTestId("ready").click(); await host.getByTestId("start").click();
+  await expect(guest.getByTestId("answer-input")).toBeVisible();
+  const cv = host.getByTestId("game-canvas"), box = (await cv.boundingBox())!, before = (await guest.getByTestId("game-canvas").screenshot()).toString("base64");
+  await host.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.4); await host.mouse.down();
+  await host.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.7, { steps: 12 }); await host.mouse.up();
+  await guest.waitForTimeout(600);
+  expect((await guest.getByTestId("game-canvas").screenshot()).toString("base64")).not.toBe(before); // the stroke reached the other player
+});
