@@ -11,7 +11,7 @@ const game: GameDef<S> = {
     description: "Wait for the signal, then hit your button first. Jump the gun and you sit the round out.",
     modes: ["local", "online", "phone"], controls: ["gamepad"], difficulty: "easy", minutes: 1,
     howTo: ["Wait for the screen to turn green.", "First to press A wins the round.", "Press early and you are disqualified for that round. 5 rounds."],
-    style: "Bold colour fields", accent: "#2ec4b6", buttons: { a: "NOW!" },
+    style: "Bold colour fields", accent: "#2ec4b6", buttons: { a: "NOW!" }, noStick: true,
   },
   W, H,
   init(players, rng) { const s: S = { round: 1, phase: "wait", t: 0, at: 0, winner: null, ps: players.map((p) => ({ id: p.id, score: 0, foul: false, held: true, ms: 0 })) }; next(s, rng); s.at += 1.5; return s; },

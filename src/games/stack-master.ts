@@ -12,7 +12,7 @@ const game: GameDef<S> = {
     description: "Drop sliding blocks onto your tower. Overhang gets sliced off. Tallest tower wins.",
     modes: ["local", "online", "phone"], controls: ["gamepad"], difficulty: "easy", minutes: 1,
     howTo: ["Press A to drop the sliding block.", "Only the part that overlaps stays.", "Miss completely and your tower is finished. 60 seconds."],
-    style: "Pastel blocks", accent: "#b5179e", buttons: { a: "Drop" },
+    style: "Pastel blocks", accent: "#b5179e", buttons: { a: "Drop" }, noStick: true,
   },
   W, H,
   init(players) { const lw = W / players.length; return { time: 60, lw, ps: players.map((p) => ({ id: p.id, stack: [{ x: lw / 2 - 60, w: 120 }], x: 0, w: 120, dir: 1, out: false, held: false, perfect: 0 })) }; },

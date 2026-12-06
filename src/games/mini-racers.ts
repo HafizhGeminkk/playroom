@@ -14,7 +14,7 @@ const game: GameDef<S> = {
     description: "Three laps around a tiny oval. Stay on the tarmac and hold your line.",
     modes: ["local", "online", "phone"], controls: ["gamepad"], difficulty: "medium", minutes: 2,
     howTo: ["Steer left and right. Cars accelerate on their own.", "Hold B (or down) to brake for corners.", "Grass slows you down. First to finish 3 laps wins."],
-    style: "Top-down toy cars", accent: "#06d6a0", buttons: { a: "—", b: "Brake" },
+    style: "Top-down toy cars", accent: "#06d6a0", buttons: { b: "Brake" },
   },
   W, H,
   init: (players) => ({ t: 0, end: 0, ps: players.map((p, i) => ({ id: p.id, x: CX - 10 - (i % 2) * 34, y: CY + RY * (0.62 + Math.floor(i / 2) * 0.16 + (i % 2) * 0.08) + 4, ang: 0, sp: 0, prog: 0, last: Math.PI / 2, fin: 0 })) }),

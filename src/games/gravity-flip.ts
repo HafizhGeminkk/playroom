@@ -12,7 +12,7 @@ const game: GameDef<S> = {
     description: "A one-button runner where the ceiling is also the floor. Flip to dodge the spikes.",
     modes: ["local", "online", "phone"], controls: ["gamepad"], difficulty: "hard", minutes: 1,
     howTo: ["You run automatically.", "Press A to flip gravity between floor and ceiling.", "Touch a block and you're out. Longest run wins."],
-    style: "Futuristic minimal", accent: "#7209b7", buttons: { a: "Flip" },
+    style: "Futuristic minimal", accent: "#7209b7", buttons: { a: "Flip" }, noStick: true,
   },
   W, H,
   init: (players) => ({ t: 0, d: 0, next: 500, obs: [], ps: players.map((p, i) => ({ id: p.id, x: 130 + i * 56, y: BOT - R, vy: 0, g: 1, alive: true, at: 0, held: false })) }),

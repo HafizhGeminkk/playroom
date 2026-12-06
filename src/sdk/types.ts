@@ -29,6 +29,8 @@ export interface GameMeta {
   accent: string;
   /** Labels for the two gamepad buttons (shown on touch pads / phone controllers). */
   buttons?: { a?: string; b?: string };
+  /** One-button games hide the stick on touch pads. */
+  noStick?: boolean;
 }
 
 export interface Result { scores: Record<string, number>; winners: string[] }

@@ -193,9 +193,10 @@ export function attachRooms(io: Server, store: Store) {
     socket.on("disconnect", () => {
       const r = room, p = self(); if (!r || !p || p.socketId !== socket.id) return;
       p.connected = false; p.socketId = null; p.ready = false;
-      if (r.match) r.match.setInput(p.id, {});
+      if (r.match) r.match.setInput(p.id, { x: 0, y: 0, a: false, b: false });
       // Reconnect window: the seat is kept for 45 s in the lobby and for the whole match while playing.
-      p.gone = setTimeout(() => { if (!p.connected && rooms.get(r.code) === r && r.phase !== "playing") remove(r, p.id); }, 45000);
+      const expire = () => { if (p.connected || rooms.get(r.code) !== r) return; if (r.phase === "playing") p.gone = setTimeout(expire, 5000); else remove(r, p.id); };
+      p.gone = setTimeout(expire, 45000);
       if (!r.players.some((x) => x.connected) && r.phase !== "playing") setTimeout(() => { if (rooms.get(r.code) === r && !r.players.some((x) => x.connected)) destroy(r); }, 60000);
       sync(r);
     });

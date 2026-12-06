@@ -12,6 +12,7 @@ const app = next({ dev });
 const handle = app.getRequestHandler();
 const store = new FileStore(process.env.PLAYROOM_DB === "memory" ? null : process.env.PLAYROOM_DB || path.join(process.cwd(), "data", "db.json"));
 
+let rooms: ReturnType<typeof attachRooms>["rooms"] | null = null;
 app.prepare().then(() => {
   const server = createServer((req, res) => {
     const url = new URL(req.url || "/", "http://x");
@@ -25,9 +26,11 @@ app.prepare().then(() => {
     }
     const m = url.pathname.match(/^\/api\/profile\/([a-f0-9]{12})$/);
     if (m) return json(200, { profile: store.profile(m[1]) });
+    const rm = url.pathname.match(/^\/api\/room\/([A-Za-z]{4})$/);
+    if (rm) { const r = rooms?.get(rm[1].toUpperCase()); return json(200, { exists: !!r, screen: !!r?.screen }); }
     handle(req, res);
   });
   const io = new Server(server, { maxHttpBufferSize: 1e5 });
-  attachRooms(io, store);
+  rooms = attachRooms(io, store).rooms;
   server.listen(port, () => console.log(`PLAYROOM ready on http://localhost:${port}`));
 });

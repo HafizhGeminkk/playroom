@@ -1,103 +1,81 @@
-import Image from "next/image";
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { GAMES, GAME_MAP } from "@/games";
+import GameCard, { CAT_LABEL } from "@/components/GameCard";
+import Thumb from "@/components/Thumb";
+import { useProfile } from "@/lib/profile";
+import { call } from "@/lib/socket";
 
-export default function Home() {
+const FEATURED = ["knockout-arena", "paint-party", "light-trails"];
+const TRENDING = ["bomb-rush", "pocket-football", "draw-and-guess", "mini-racers", "quiz-show", "platform-battle", "four-in-a-row"];
+const CAT_ICON = { action: "💥", sports: "🏎️", party: "🎉", strategy: "♟️", physics: "🧲" } as const;
+
+function Row({ title, ids }: { title: string; ids: string[] }) {
+  const list = ids.map((id) => GAME_MAP[id]).filter(Boolean);
+  if (!list.length) return null;
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <section className="mt-8">
+      <h2 className="mb-3 text-2xl">{title}</h2>
+      <div className="-mx-3 flex gap-4 overflow-x-auto px-3 pb-3 sm:-mx-5 sm:px-5">{list.map((g) => <GameCard key={g.meta.id} def={g} wide />)}</div>
+    </section>
+  );
+}
+export default function Home() {
+  const router = useRouter(), p = useProfile();
+  const [busy, setBusy] = useState(""), [err, setErr] = useState(""), [q, setQ] = useState("");
+  const go = async (kind: string, ev: string, data: unknown) => {
+    setBusy(kind); setErr("");
+    const r = await call(ev, data); setBusy("");
+    if (r.ok && r.code) router.push(`/room/${r.code}`); else setErr(r.error || "Could not create a room.");
+  };
+  const hero = GAME_MAP[FEATURED[0]];
+  const recommended = GAMES.filter((g) => !p?.recent.includes(g.meta.id) && !FEATURED.includes(g.meta.id)).slice(3, 10).map((g) => g.meta.id);
+  return (
+    <>
+      <section className="grid gap-5 md:grid-cols-[1.1fr_1fr]">
+        <div className="card bg-sun p-5 sm:p-7">
+          <p className="chip !text-sm">{GAMES.length} playable games · no downloads</p>
+          <h1 className="mt-3 text-4xl leading-[1.05] sm:text-6xl">One platform.<br />Many games.<br /><span className="text-coral">Endless moments.</span></h1>
+          <p className="mt-3 max-w-md font-semibold text-ink/80">Open the site, invite friends, pick a game. Play on one device, online, or with phones as controllers.</p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <button className="btn btn-primary" data-testid="quick-play" disabled={!!busy} onClick={() => go("quick", "room:quick", {})}>{busy === "quick" ? "Finding a room…" : "⚡ Quick Play"}</button>
+            <button className="btn" data-testid="create-party" disabled={!!busy} onClick={() => go("party", "room:create", {})}>🎈 Create Party</button>
+            <Link className="btn" href="/join" data-testid="join-party">🔗 Join Party</Link>
+            <button className="btn btn-mint" data-testid="create-screen" disabled={!!busy} onClick={() => go("screen", "room:create", { screen: true })}>📱 Phone Controllers</button>
+          </div>
+          {err && <p role="alert" className="mt-3 font-bold text-coral">{err}</p>}
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+        <Link href={`/games/${hero.meta.id}`} className="card relative block overflow-hidden">
+          <Thumb def={hero} className="h-full object-cover" />
+          <div className="absolute inset-x-0 bottom-0 border-t-[3px] border-ink bg-white p-3">
+            <span className="chip bg-coral !text-white">Featured</span>
+            <h2 className="mt-1 text-2xl">{hero.meta.name}</h2>
+            <p className="text-sm text-ink/70">{hero.meta.description}</p>
+          </div>
+        </Link>
+      </section>
+
+      <form className="mt-6 flex gap-2" role="search" onSubmit={(e) => { e.preventDefault(); router.push(`/games?q=${encodeURIComponent(q)}`); }}>
+        <input className="field" placeholder="Search games…" aria-label="Search games" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button className="btn btn-sun">Search</button>
+      </form>
+
+      <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {(Object.keys(CAT_LABEL) as (keyof typeof CAT_LABEL)[]).map((c) => (
+          <Link key={c} href={`/games?cat=${c}`} className="card flex items-center gap-2 p-3 transition-transform hover:-translate-y-1">
+            <span className="text-2xl">{CAT_ICON[c]}</span>
+            <span><span className="display block leading-tight">{CAT_LABEL[c]}</span><span className="text-xs text-ink/60">{GAMES.filter((g) => g.meta.category === c).length} games</span></span>
+          </Link>
+        ))}
+      </section>
+
+      {p && p.recent.length > 0 && <Row title="Recently played" ids={p.recent} />}
+      <Row title="Featured" ids={FEATURED} />
+      <Row title="Trending with friends" ids={TRENDING} />
+      <Row title="Recommended for you" ids={recommended} />
+      <div className="mt-8 text-center"><Link href="/games" className="btn btn-sun">Browse all {GAMES.length} games →</Link></div>
+    </>
   );
 }
