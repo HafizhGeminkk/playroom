@@ -6,7 +6,15 @@ import "@fontsource/dm-sans/700.css";
 import "./globals.css";
 import Nav from "@/components/Nav";
 
-export const metadata: Metadata = { title: "PLAYROOM — One Platform. Many Games. Endless Moments.", description: "Browser party games for friends: same device, online rooms, or phones as controllers. No downloads." };
+const description = "Browser party games for friends: same device, online rooms, or phones as controllers. No downloads.";
+export const metadata: Metadata = {
+  metadataBase: new URL(process.env.PUBLIC_URL || "https://playroom-game.up.railway.app"),
+  title: "PLAYROOM — One Platform. Many Games. Endless Moments.",
+  description,
+  applicationName: "PLAYROOM",
+  openGraph: { title: "PLAYROOM", description, siteName: "PLAYROOM", type: "website" },
+  twitter: { card: "summary_large_image", title: "PLAYROOM", description },
+};
 export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1, themeColor: "#fff6e0" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
