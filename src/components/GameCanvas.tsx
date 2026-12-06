@@ -4,13 +4,13 @@ import type { GameDef, PlayerInfo } from "@/sdk/types";
 import { play } from "@/lib/sound";
 import { useT } from "@/lib/i18n";
 
-interface Props { def: GameDef; getView: () => any; players: PlayerInfo[]; getMe: () => string | null; onAction?: (a: any, me: string | null) => void }
+interface Props { def: GameDef; getView: () => any; getPointerView?: () => any; players: PlayerInfo[]; getMe: () => string | null; onAction?: (a: any, me: string | null) => void }
 
 /** Draws a game view every animation frame, forwards pointer input as game actions and plays queued sound effects. */
-export default function GameCanvas({ def, getView, players, getMe, onAction }: Props) {
+export default function GameCanvas({ def, getView, getPointerView = getView, players, getMe, onAction }: Props) {
   const { t } = useT();
   const ref = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ getView, getMe, onAction, players }); live.current = { getView, getMe, onAction, players };
+  const live = useRef({ getView, getPointerView, getMe, onAction, players }); live.current = { getView, getPointerView, getMe, onAction, players };
   useEffect(() => {
     const cv = ref.current!, g = cv.getContext("2d")!; let raf = 0, lastFx = -1; const t0 = performance.now();
     const frame = () => {
@@ -27,8 +27,8 @@ export default function GameCanvas({ def, getView, players, getMe, onAction }: P
     };
     raf = requestAnimationFrame(frame);
     const ptr = (type: "down" | "move" | "up") => (e: PointerEvent) => {
-      const { getView, getMe, onAction, players } = live.current; if (!def.pointer || !onAction) return;
-      const v = getView(); if (!v) return;
+      const { getPointerView, getMe, onAction, players } = live.current; if (!def.pointer || !onAction) return;
+      const v = getPointerView(); if (!v) return;
       const r = cv.getBoundingClientRect(), me = getMe();
       if (type === "down") { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch { /* ignore */ } }
       const a = def.pointer(v, { players, me, t: 0 }, { type, x: ((e.clientX - r.left) / r.width) * def.W, y: ((e.clientY - r.top) / r.height) * def.H });

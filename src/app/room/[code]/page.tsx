@@ -25,7 +25,7 @@ const EMOJI = ["👍", "😂", "🔥", "😱", "👏", "💀", "❤️", "🎉"]
 export default function RoomPage() {
   const { lang, t, err: translateError } = useT();
   const code = useParams<{ code: string }>().code.toUpperCase();
-  const { room, me, error, online, chat, reacts, view } = useRoom(code);
+  const { room, me, error, online, chat, reacts, view, smoothView } = useRoom(code);
   const [qr, setQr] = useState(""), [link, setLink] = useState(""), [msg, setMsg] = useState(""), [note, setNote] = useState(""), [copied, setCopied] = useState(false), [text, setText] = useState(""), [touch, setTouch] = useState(false);
   const [draftLength, setDraftLength] = useState<number | null>(null), [seriesDraft, setSeriesDraft] = useState<string[]>([]);
   const pad = useRef<Input>({ x: 0, y: 0, a: false, b: false });
@@ -63,6 +63,7 @@ export default function RoomPage() {
   if (error) return <div className="card mx-auto max-w-md p-6 text-center" role="alert"><h1 className="text-3xl">{t("room.roomHeading", { code })}</h1><p className="mt-2 font-bold" data-testid="room-error">{translateError(error)}</p><div className="mt-4 flex justify-center gap-2"><Link className="btn" href="/join">{t("room.enterAnother")}</Link><Link className="btn btn-primary" href="/">{t("nav.home")}</Link></div></div>;
   if (!room || !def) return <div className="card mx-auto max-w-md p-8 text-center"><div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-ink border-t-transparent" /><p className="mt-3 font-bold">{t("room.joining", { code })}</p></div>;
   const m = def.meta, self = room.players.find((p) => p.id === me);
+  const realtime = !!def.tick && m.controls.includes("gamepad");
   const gameInfo = gameText(m, lang);
   const n = seats.filter((p) => p.connected).length;
   const allReady = seats.filter((p) => p.connected).every((p) => p.ready || p.id === room.hostId);
@@ -92,7 +93,7 @@ export default function RoomPage() {
         <div className="flex gap-2">{!online && <span className="chip bg-coral !text-white">{t("room.reconnecting")}</span>}{isHost && <button className="btn btn-sm" data-testid="end-match" onClick={() => act("room:lobby")}>{t("room.backLobby")}</button>}</div>
       </div>
       <div className="stage relative">
-        <GameCanvas def={def} players={matchPlayers} getView={() => view.current} getMe={() => (inMatch ? me : null)} onAction={(a) => { if (inMatch) getSocket().emit("game:action", a); }} />
+        <GameCanvas def={def} players={matchPlayers} getView={realtime ? smoothView : () => view.current} getPointerView={() => view.current} getMe={() => (inMatch ? me : null)} onAction={(a) => { if (inMatch) getSocket().emit("game:action", a); }} />
         {reactions}
         {room.phase === "results" && room.result && (
           <div className="absolute inset-0 grid place-items-center overflow-auto bg-ink/60 p-3">

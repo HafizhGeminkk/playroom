@@ -30,7 +30,7 @@ app.prepare().then(() => {
     if (rm) { const r = rooms?.get(rm[1].toUpperCase()); return json(200, { exists: !!r, screen: !!r?.screen }); }
     handle(req, res);
   });
-  const io = new Server(server, { maxHttpBufferSize: 1e5 });
+  const io = new Server(server, { maxHttpBufferSize: 1e5, perMessageDeflate: { threshold: 1024 } });
   rooms = attachRooms(io, store).rooms;
   server.listen(port, () => console.log(`PLAYROOM ready on http://localhost:${port}`));
 });

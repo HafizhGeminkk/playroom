@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { call, getSocket, hello } from "./socket";
+import { SnapshotBuffer } from "./interp";
 import type { Result } from "@/sdk/types";
 
 export interface RoomPlayer { id: string; name: string; avatar: string; color: string; ready: boolean; connected: boolean; screen: boolean }
@@ -15,11 +16,12 @@ export function useRoom(code: string) {
   const [error, setError] = useState(""), [online, setOnline] = useState(true);
   const [chat, setChat] = useState<ChatMsg[]>([]), [reacts, setReacts] = useState<{ k: number; id: string; emoji: string }[]>([]);
   const view = useRef<any>(null);
+  const snapshots = useRef(new SnapshotBuffer());
   useEffect(() => {
     const s = getSocket(); let dead = false, closed = false;
     const join = async () => { const id = await hello(); if (dead || closed) return; setMe(id); const r = await call("room:join", { code }); if (!dead && !r.ok) setError(r.error || "Could not join."); };
-    const onState = (r: RoomState) => { if (r.phase === "lobby") view.current = null; setRoom(r); };
-    const onGame = (v: any) => { view.current = v; };
+    const onState = (r: RoomState) => { if (r.phase === "lobby") { view.current = null; snapshots.current.clear(); } setRoom(r); };
+    const onGame = (v: any) => { view.current = v; snapshots.current.push(v); };
     const onChat = (m: ChatMsg) => setChat((c) => [...c.slice(-40), m]);
     const onReact = (m: { id: string; emoji: string }) => { const k = Math.random(); setReacts((r) => [...r, { ...m, k }]); setTimeout(() => setReacts((r) => r.filter((x) => x.k !== k)), 1800); };
     const onClosed = (msg: string) => { closed = true; setError(msg); setRoom(null); };
@@ -29,5 +31,5 @@ export function useRoom(code: string) {
     if (s.connected) void join();
     return () => { dead = true; s.off("room:state", onState); s.off("game:state", onGame); s.off("room:chat", onChat); s.off("room:react", onReact); s.off("room:closed", onClosed); s.off("connect", onConnect); s.off("disconnect", onDisc); if (!closed) s.emit("room:leave"); };
   }, [code]);
-  return { room, me, error, online, chat, reacts, view };
+  return { room, me, error, online, chat, reacts, view, smoothView: () => snapshots.current.sample() };
 }
