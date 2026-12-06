@@ -1,7 +1,9 @@
-# One-click deploy on Render (any host that runs a long-lived Node process with WebSockets works).
+# Deploy on Render: New > Blueprint > pick this repo.
+# Without a persistent disk, profiles and leaderboards reset when the service restarts.
+# To keep them, use a paid plan and add:  disk: { name: data, mountPath: /data, sizeGB: 1 }
 services:
   - type: web
     name: playroom
     runtime: docker
+    plan: free
     healthCheckPath: /api/health
-    disk: { name: data, mountPath: /data, sizeGB: 1 }
