@@ -40,3 +40,5 @@ export function cellAt(x: number, y: number, ox: number, oy: number, size: numbe
   const c = Math.floor((x - ox) / size), r = Math.floor((y - oy) / size);
   return c >= 0 && r >= 0 && c < cols && r < rows ? [c, r] : null;
 }
+/** Score map for games that keep `{id, score}` per player. */
+export const scores = (ps: { id: string; score: number }[]) => Object.fromEntries(ps.map((p) => [p.id, p.score]));

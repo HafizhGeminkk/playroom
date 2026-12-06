@@ -57,4 +57,6 @@ describe("hidden information never reaches other players", () => {
     expect(m.view("p0").ships[1]).toBeNull(); expect(m.view("p1").ships[0]).toBeNull(); expect(m.view(null).ships).toEqual([null, null]); expect(m.view("p0").ships[0]).toEqual(m.state.ships[0]);
   });
   it("quiz-show hides the answer index while asking", () => { const { m } = fuzz(get("quiz-show"), 2, 11, undefined, 0.1); if (m.state.phase === "ask") expect(m.view("p0").ans).toBe(-1); });
+  it("letter-hunt hides the word", () => leak(get("letter-hunt"), 2, (s) => [s.words[s.i], JSON.stringify(s.words[s.i].split(""))], (s) => (s.phase === "ask" ? [null, ...s.ids] : [])));
+  it("mine-hunt never sends mine positions", () => { const { m } = fuzz(get("mine-hunt"), 2, 11, undefined, 0.05); expect(m.view("p0").mines).toBeUndefined(); expect(m.view(null).mines).toBeUndefined(); });
 });

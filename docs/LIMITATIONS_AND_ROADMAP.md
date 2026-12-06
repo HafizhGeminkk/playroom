@@ -2,7 +2,7 @@
 
 ## Done and tested
 
-- 30 playable games (see `GAMES.md`), each fuzz-tested to a valid result.
+- 50 playable games (see `GAMES.md`), each fuzz-tested to a valid result.
 - Same-device play: up to 4 keyboard layouts, on-screen pads on touch devices, hot-seat for board games.
 - Online rooms: code, link, QR, ready state, host kick, host migration, reconnect, rematch, random next game, public rooms with Quick Play, filtered chat, reactions.
 - Phone controllers: big-screen room, phones join by QR or code and act as pads.
@@ -13,12 +13,12 @@
 ## Known limitations
 
 - **Research was light.** `RESEARCH.md` is a rationale, not the survey the brief asked for.
-- **30 games, not 50.** 20 further concepts are listed as planned and are not playable.
+- **Depth varies.** The 50 games are small; 18 further concepts are listed as planned and are not playable. The 20 newest games passed the automated match tests and a visual check, but were not played by people.
 - **Database is a JSON file**, not Supabase/PostgreSQL. No credentials were available. The schema is in `supabase-schema.sql`; the `Store` interface is the only code that needs a new implementation.
 - **Single server process.** Rooms live in memory; a restart ends running matches, and it cannot be scaled horizontally without a shared room store.
 - **No client-side prediction.** Action games feel the full network round trip. Fine on the same Wi-Fi or region, sluggish above roughly 120 ms.
 - **Identity is a browser token**, not an account. Clearing site data loses the profile; anyone with the token can impersonate it. Leaderboard names are not unique.
-- **Phone pads only support stick-and-button games** (18 of 30). Board, drawing and text games are not offered in phone mode.
+- **Phone pads only support stick-and-button games** (29 of 50). Board, drawing and text games are not offered in phone mode.
 - **Quiz Show's question bank ships in the client bundle**, so a determined cheater could look answers up. Draw & Guess, Word Scramble and Sea Battle secrets are never sent to other players.
 - **Chat filter is a small word list** in English and Indonesian plus link stripping. No reporting or moderation tools.
 - **Quick Play is first-open-public-room**, with no skill or region matching.

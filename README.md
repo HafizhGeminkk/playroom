@@ -1,6 +1,6 @@
 # PLAYROOM
 
-One platform. Many games. Endless moments. A browser party-game platform: 30 playable mini-games, played on one device, in online rooms, or on a big screen with phones as controllers. No downloads, no accounts.
+One platform. Many games. Endless moments. A browser party-game platform: 50 playable mini-games, played on one device, in online rooms, or on a big screen with phones as controllers. No downloads, no accounts.
 
 ## Run
 

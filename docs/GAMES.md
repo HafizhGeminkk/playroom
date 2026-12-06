@@ -1,6 +1,6 @@
 # Game catalog
 
-## Playable (30)
+## Playable (50)
 
 Every game below is registered in `src/games/index.ts`, passes the full-match fuzz tests in `tests/games.test.ts` at its minimum and maximum player count, and is only offered in the modes listed.
 
@@ -36,8 +36,28 @@ Every game below is registered in `src/games/index.ts`, passes the full-match fu
 | Dots & Boxes | strategy | 2–4 | yes | yes | – | pointer | ~5 min |
 | Mancala | strategy | 2 | yes | yes | – | pointer | ~5 min |
 | Sea Battle | strategy | 2 | – | yes | – | pointer | ~4 min |
+| Hoop Battle | sports | 1–4 | yes | yes | yes | gamepad | ~1 min |
+| King of the Hill | action | 2–4 | yes | yes | yes | gamepad | ~1 min |
+| Bomb Tag | party | 2–4 | yes | yes | yes | gamepad | ~2 min |
+| Fishing Frenzy | party | 1–4 | yes | yes | yes | gamepad | ~1 min |
+| Balloon Pop | party | 1–4 | yes | yes | yes | gamepad | ~1 min |
+| Beat Tap | party | 1–4 | yes | yes | yes | gamepad | ~1 min |
+| Volley Blobs | physics | 2–4 | yes | yes | yes | gamepad | ~2 min |
+| Pipe Flyer | action | 1–4 | yes | yes | yes | gamepad | ~1 min |
+| Crumble Floor | action | 2–4 | yes | yes | yes | gamepad | ~2 min |
+| Tug of War | party | 2–4 | yes | yes | yes | gamepad | ~1 min |
+| Mash Dash | sports | 1–4 | yes | yes | yes | gamepad | ~1 min |
+| Memory Lights | party | 1–8 | – | yes | – | pointer | ~2 min |
+| Tap Rush | party | 1–8 | – | yes | – | pointer | ~1 min |
+| Letter Hunt | party | 1–8 | – | yes | – | text | ~3 min |
+| Math Sprint | party | 1–8 | – | yes | – | text | ~2 min |
+| Five in a Row | strategy | 2 | yes | yes | – | pointer | ~5 min |
+| Last Stick | strategy | 2 | yes | yes | – | pointer | ~2 min |
+| Puzzle Race | strategy | 1–4 | – | yes | – | pointer | ~2 min |
+| Lucky Roll | party | 2–4 | yes | yes | – | pointer | ~3 min |
+| Mine Hunt | strategy | 2 | – | yes | – | pointer | ~4 min |
 
-## Planned, not playable (20)
+## Planned, not playable (18)
 
 These are concepts only. They appear in the library under "Planned" with no play button.
 
@@ -47,7 +67,6 @@ These are concepts only. They appear in the library under "Planned" with no play
 | Zombie Survival | action | Co-op wave defence: hold the barricade together. |
 | Tower Defense Duel | action | Two lanes, shared wave timer, send creeps to your rival. |
 | Ninja Dash | action | Wall-running race with dash-through attacks. |
-| Hoop Battle | sports | One-button arc shots at a moving hoop. |
 | Penalty Shootout | sports | Alternate striker and keeper, read each other's swipe. |
 | Kart Battle | sports | Mini Racers with item boxes and balloons to pop. |
 | Drift Challenge | sports | Score by holding long drifts close to the wall. |
@@ -56,7 +75,6 @@ These are concepts only. They appear in the library under "Planned" with no play
 | Impostor Party | party | Task-based social deduction on a shared map. |
 | Caption Clash | party | Everyone captions the same doodle, then votes. |
 | Domino Duel | strategy | Draw dominoes for two with a shared boneyard. |
-| Puzzle Race | strategy | Identical sliding puzzles, first to solve wins. |
 | Hex Bridge | strategy | Connect your two sides of a hex board. |
 | Ragdoll Battle | physics | Floppy fighters; needs a rigid-body engine. |
 | Rope Swing Challenge | physics | Grapple across a cave, one button. |

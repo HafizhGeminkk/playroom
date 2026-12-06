@@ -31,12 +31,33 @@ import wordScramble from "./word-scramble";
 import rockPaperShowdown from "./rock-paper-showdown";
 import seaBattle from "./sea-battle";
 import mancala from "./mancala";
+import hoopBattle from "./hoop-battle";
+import kingOfTheHill from "./king-of-the-hill";
+import bombTag from "./bomb-tag";
+import fishingFrenzy from "./fishing-frenzy";
+import balloonPop from "./balloon-pop";
+import beatTap from "./beat-tap";
+import volleyBlobs from "./volley-blobs";
+import pipeFlyer from "./pipe-flyer";
+import crumbleFloor from "./crumble-floor";
+import tugOfWar from "./tug-of-war";
+import mashDash from "./mash-dash";
+import memoryLights from "./memory-lights";
+import tapRush from "./tap-rush";
+import letterHunt from "./letter-hunt";
+import mathSprint from "./math-sprint";
+import fiveInARow from "./five-in-a-row";
+import lastStick from "./last-stick";
+import puzzleRace from "./puzzle-race";
+import luckyRoll from "./lucky-roll";
+import mineHunt from "./mine-hunt";
 export const GAMES: GameDef[] = [
   dodgeArena, bombRush, spaceBlaster, platformBattle, lightTrails, jumpRush, blobFeast, tankDuel, snakeClash, coinScramble,
   miniRacers, pocketFootball, paddleDuel,
   paintParty, quickDraw, quizShow, drawAndGuess, wordScramble, rockPaperShowdown,
   knockoutArena, stackMaster, gravityFlip,
   ticTacToe, fourInARow, reversi, checkers, memoryMatch, dotsAndBoxes, mancala, seaBattle,
+  hoopBattle, kingOfTheHill, bombTag, fishingFrenzy, balloonPop, beatTap, volleyBlobs, pipeFlyer, crumbleFloor, tugOfWar, mashDash, memoryLights, tapRush, letterHunt, mathSprint, fiveInARow, lastStick, puzzleRace, luckyRoll, mineHunt,
 ];
 export const GAME_MAP: Record<string, GameDef> = Object.fromEntries(GAMES.map((g) => [g.meta.id, g]));
 export const getGame = (id: string): GameDef | undefined => GAME_MAP[id];
